@@ -1,0 +1,19 @@
+name: AI-newshub Ingestion
+
+on:
+  schedule:
+    - cron: "0 * * * *" # every hour
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger ingestion endpoint
+        run: |
+          if [ -z "${{ secrets.PRODUCTION_INGEST_URL }}" ]; then
+            echo "PRODUCTION_INGEST_URL secret is not set. Skipping."
+            exit 0
+          fi
+          curl -X POST "${{ secrets.PRODUCTION_INGEST_URL }}"
+

@@ -1,0 +1,98 @@
+// This is your Prisma schema for AI-newshub.
+// It defines sources, raw ingested items, published posts, tags, and resources.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Source {
+  id        String    @id @default(cuid())
+  name      String
+  type      String    // e.g. "rss", "github", "api"
+  url       String
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  rawItems  RawItem[]
+  posts     Post[]
+}
+
+model RawItem {
+  id          String    @id @default(cuid())
+  source      Source    @relation(fields: [sourceId], references: [id])
+  sourceId    String
+  externalId  String?   // ID from the source system for deduplication
+  title       String
+  url         String
+  rawContent  String?
+  publishedAt DateTime?
+  fetchedAt   DateTime  @default(now())
+
+  post        Post?
+
+  @@index([sourceId, externalId])
+}
+
+model Post {
+  id          String      @id @default(cuid())
+  title       String
+  slug        String      @unique
+  summary     String
+  body        String?
+  status      PostStatus  @default(PUBLISHED)
+  featured    Boolean     @default(false)
+  publishedAt DateTime?   @default(now())
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  source      Source?     @relation(fields: [sourceId], references: [id])
+  sourceId    String?
+  rawItem     RawItem?    @relation(fields: [rawItemId], references: [id])
+  rawItemId   String?
+
+  tags        PostTag[]
+  resources   Resource[]
+
+  @@index([publishedAt])
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  category  String?   // e.g. "model", "framework", "topic", "provider"
+  createdAt DateTime  @default(now())
+
+  posts     PostTag[]
+}
+
+model PostTag {
+  post   Post @relation(fields: [postId], references: [id])
+  postId String
+  tag    Tag  @relation(fields: [tagId], references: [id])
+  tagId  String
+
+  @@id([postId, tagId])
+}
+
+model Resource {
+  id        String    @id @default(cuid())
+  post      Post      @relation(fields: [postId], references: [id])
+  postId    String
+  label     String
+  url       String
+  type      String    // e.g. "demo", "repo", "paper", "tool"
+  createdAt DateTime  @default(now())
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
